@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
 import Login from "./pages/Login";
@@ -23,13 +24,62 @@ export default function App() {
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/my-registrations" element={<MyRegistrations />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/admin/events" element={<AdminEvents />} />
-          <Route path="/admin/categories" element={<AdminCategories />} />
-          <Route path="/admin/venues" element={<AdminVenues />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/registrations" element={<AdminRegistrations />} />
+          <Route
+            path="/my-registrations"
+            element={
+              <ProtectedRoute>
+                <MyRegistrations />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <ProtectedRoute admin>
+                <AdminEvents />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/categories"
+            element={
+              <ProtectedRoute admin>
+                <AdminCategories />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/venues"
+            element={
+              <ProtectedRoute admin>
+                <AdminVenues />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute admin>
+                <AdminUsers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/registrations"
+            element={
+              <ProtectedRoute admin>
+                <AdminRegistrations />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<p>Page introuvable</p>} />
         </Routes>
       </main>
