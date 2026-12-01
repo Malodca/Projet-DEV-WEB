@@ -1,0 +1,64 @@
+@api = http://localhost:3000/api
+@adminToken = COLLER_LE_TOKEN_ADMIN
+@aliceToken = COLLER_LE_TOKEN_ALICE
+@draftId = COLLER_ID_DU_HACKATHON_BROUILLON
+@categoryId = COLLER_UN_ID_DE_CATEGORIE
+
+### Liste publique -> uniquement PUBLISHED
+GET {{api}}/events?page=1&itemsPerPage=5&sort=-startDate
+
+### Alice demande les brouillons -> ignoré, toujours PUBLISHED
+GET {{api}}/events?status=DRAFT
+Authorization: Bearer {{aliceToken}}
+
+### Admin voit les brouillons
+GET {{api}}/events?status=DRAFT
+Authorization: Bearer {{adminToken}}
+
+### Alice ouvre un brouillon -> 404
+GET {{api}}/events/{{draftId}}
+Authorization: Bearer {{aliceToken}}
+
+### Alice crée un événement -> 403
+POST {{api}}/events
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{
+    "title": "Test",
+    "startDate": "2027-01-01T10:00:00Z",
+    "endDate": "2027-01-01T12:00:00Z",
+    "capacity": 10
+}
+
+### Admin crée un événement avec dates inversées -> 422
+POST {{api}}/events
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+    "title": "Test",
+    "startDate": "2027-01-02T10:00:00Z",
+    "endDate": "2027-01-01T12:00:00Z",
+    "capacity": 10
+}
+
+### Tri sur un champ interdit -> ignoré
+GET {{api}}/events?sort=password
+
+### itemsPerPage énorme -> limité à 100
+GET {{api}}/events?itemsPerPage=10000
+
+### Alice supprime une catégorie -> 403
+DELETE {{api}}/categories/{{categoryId}}
+Authorization: Bearer {{aliceToken}}
+
+### Catégorie en double -> 422 "Déjà utilisé"
+POST {{api}}/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Sport" }
+
+### Identifiant invalide -> 404
+GET {{api}}/events/pas-un-uuid
