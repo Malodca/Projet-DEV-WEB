@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ConfirmModal from "../components/ConfirmModal";
 import StatusBadge from "../components/StatusBadge";
+import EventParticipants from "../components/EventParticipants";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../api";
 import { formatDate, isPast } from "../utils/format";
@@ -40,9 +41,7 @@ export default function EventDetail() {
   async function handleCancel() {
     setError("");
     try {
-      await apiFetch(`/registrations/${event.myRegistrationId}`, {
-        method: "DELETE",
-      });
+      await apiFetch(`/registrations/${event.myRegistrationId}`, { method: "DELETE" });
       loadEvent();
     } catch (err) {
       setError(err.message);
@@ -74,13 +73,11 @@ export default function EventDetail() {
       <Link to="/events" className="back-link">
         ← Retour aux événements
       </Link>
+
       <div className="card">
         <div className="event-badges">
           {event.category && (
-            <span
-              className="badge"
-              style={{ background: event.category.color }}
-            >
+            <span className="badge" style={{ background: event.category.color }}>
               {event.category.name}
             </span>
           )}
@@ -88,6 +85,7 @@ export default function EventDetail() {
         </div>
         <h1>{event.title}</h1>
         <p className="event-description">{event.description}</p>
+
         <ul className="event-infos">
           <li>
             <strong>Début :</strong> {formatDate(event.startDate)}
@@ -102,11 +100,13 @@ export default function EventDetail() {
               : "Non défini"}
           </li>
           <li>
-            <strong>Places :</strong> {event.registeredCount} inscrit(s) sur{" "}
-            {event.capacity}, {event.remainingPlaces} restante(s)
+            <strong>Places :</strong> {event.registeredCount} inscrit(s) sur {event.capacity},{" "}
+            {event.remainingPlaces} restante(s)
           </li>
         </ul>
+
         {error && <p className="alert alert-error">{error}</p>}
+
         <div className="event-actions">
           {!user && (
             <Link to="/login" state={{ from: `/events/${id}` }} className="btn">
@@ -122,10 +122,7 @@ export default function EventDetail() {
             <>
               <span className="badge badge-success">Vous êtes inscrit</span>
               {!started && (
-                <button
-                  className="btn btn-danger"
-                  onClick={() => setConfirmCancel(true)}
-                >
+                <button className="btn btn-danger" onClick={() => setConfirmCancel(true)}>
                   Annuler mon inscription
                 </button>
               )}
@@ -140,6 +137,8 @@ export default function EventDetail() {
           )}
         </div>
       </div>
+
+      {isAdmin && <EventParticipants eventId={id} onChange={loadEvent} />}
 
       <ConfirmModal
         open={confirmCancel}
