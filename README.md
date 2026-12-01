@@ -80,3 +80,52 @@ Côté front, `VITE_API_URL` est optionnelle (par défaut `http://localhost:3000
 | User | `bob` | `Bob12345!` |
 
 Réinitialiser les données de démo : `npm run reset` dans `backend/`.
+
+## Fonctionnalités
+
+Visiteur :
+- liste des événements publiés avec recherche, filtre par catégorie, tri et pagination
+- détail d'un événement
+
+Utilisateur connecté :
+- inscription / désinscription à un événement (refusée si complet, passé, annulé ou déjà inscrit)
+- page « Mes inscriptions »
+- modification de son profil (changement de mot de passe avec l'ancien mot de passe)
+
+Administrateur :
+- CRUD des événements (brouillon / publié / annulé), des catégories et des lieux
+- liste des participants d'un événement et désinscription d'un participant
+- liste de toutes les inscriptions
+- gestion des utilisateurs (changement de rôle, suppression)
+
+## Sécurité
+
+- Mots de passe hashés avec bcrypt, jamais renvoyés par l'API.
+- Authentification par JWT (header `Authorization: Bearer <token>`), l'utilisateur est relu en base
+  à chaque requête.
+- Les routes d'administration sont protégées par le middleware `checkAdmin` (403 sinon).
+- Un utilisateur ne voit que ses propres inscriptions : le filtre `userId` est imposé par le
+  serveur.
+- Une ressource qui n'appartient pas à l'utilisateur renvoie 404 (on ne révèle pas son existence).
+- Les champs reçus sont filtrés avec `pick()` : impossible d'envoyer `role`, `userId` ou
+  `createdById`.
+- Les brouillons ne sont visibles que par les administrateurs.
+- Les scénarios de test sont dans `backend/requests/*.http` (extension VS Code « REST Client »).
+
+## Composants génériques (front)
+
+- `DataTable` : tableau avec colonnes configurables, tri, recherche et pagination côté serveur.
+  Utilisé dans Events, MyRegistrations, EventParticipants, AdminRegistrations et AdminCrud.
+- `Pagination` : navigation entre les pages, utilisé par DataTable.
+- `FormBuilder` : formulaire généré à partir d'une liste de champs, affiche les erreurs de l'API.
+  Utilisé dans Login, Register, Profile et AdminCrud.
+- `Modal` et `ConfirmModal` : fenêtre modale et modale de confirmation avant une action.
+  Utilisés dans EventDetail, MyRegistrations, EventParticipants, AdminRegistrations et AdminCrud.
+- `AdminCrud` : page d'administration complète (liste, ajout, modification, suppression).
+  Utilisé dans AdminEvents, AdminCategories, AdminVenues et AdminUsers.
+
+Documentation de l'API : [docs/API.md](docs/API.md)
+
+## Vidéo de démonstration
+
+Lien : A_COMPLETER
