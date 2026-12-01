@@ -1,0 +1,66 @@
+@api = http://localhost:3000/api
+
+### Connexion admin (copier le token dans @adminToken)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "login": "admin", "password": "Admin1234!" }
+
+### Connexion alice (copier le token dans @aliceToken)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "login": "alice", "password": "Alice1234!" }
+
+@adminToken = COLLER_LE_TOKEN_ADMIN
+@aliceToken = COLLER_LE_TOKEN_ALICE
+@bobId = COLLER_ID_DE_BOB
+@aliceId = COLLER_ID_D_ALICE
+
+### Inscription en essayant de se mettre ADMIN -> 201 mais role USER
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "username": "pirate", "email": "pirate@test.fr", "password": "Pirate123!", "role": "ADMIN" }
+
+### Mauvais mot de passe -> 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "login": "alice", "password": "faux" }
+
+### /me sans token -> 401
+GET {{api}}/auth/me
+
+### /me avec token -> 200 sans le champ password
+GET {{api}}/auth/me
+Authorization: Bearer {{aliceToken}}
+
+### Alice liste les utilisateurs -> 403
+GET {{api}}/users
+Authorization: Bearer {{aliceToken}}
+
+### Alice modifie bob -> 404
+PATCH {{api}}/users/{{bobId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{ "username": "hacked" }
+
+### Alice essaie de devenir ADMIN -> 200 mais role reste USER
+PATCH {{api}}/users/{{aliceId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{ "role": "ADMIN" }
+
+### Alice change son mot de passe sans l'ancien -> 422
+PATCH {{api}}/users/{{aliceId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{ "password": "Nouveau123!" }
+
+### Admin liste les utilisateurs -> 200
+GET {{api}}/users?q=a&page=1
+Authorization: Bearer {{adminToken}}
