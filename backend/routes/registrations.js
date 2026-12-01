@@ -59,6 +59,12 @@ router.delete("/:id", checkAuth, async (req, res) => {
     const registration = await findRegistration(req.params.id, req.user);
     if (!registration) return res.status(404).json({ message: "Inscription introuvable" });
 
+    if (!isAdmin(req.user) && new Date(registration.event.startDate) <= new Date()) {
+        return res
+            .status(409)
+            .json({ message: "Impossible d'annuler : l'événement a déjà commencé" });
+    }
+
     await registration.destroy();
     res.sendStatus(204);
 });
