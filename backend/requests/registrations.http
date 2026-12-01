@@ -1,0 +1,47 @@
+@api = http://localhost:3000/api
+@adminToken = COLLER_LE_TOKEN_ADMIN
+@aliceToken = COLLER_LE_TOKEN_ALICE
+@eventId = COLLER_ID_DU_TOURNOI_DE_FUTSAL
+@fullEventId = COLLER_ID_DE_L_ATELIER_IMPRESSION_3D
+@pastEventId = COLLER_ID_DU_MEETUP_DEVOPS
+@bobRegistrationId = COLLER_ID_D_UNE_INSCRIPTION_DE_BOB
+
+### Alice s'inscrit -> 201
+POST {{api}}/events/{{eventId}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Deuxième fois -> 409
+POST {{api}}/events/{{eventId}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Événement complet -> 409
+POST {{api}}/events/{{fullEventId}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Événement passé -> 409
+POST {{api}}/events/{{pastEventId}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Alice voit uniquement ses inscriptions
+GET {{api}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Alice lit l'inscription de bob -> 404
+GET {{api}}/registrations/{{bobRegistrationId}}
+Authorization: Bearer {{aliceToken}}
+
+### Alice supprime l'inscription de bob -> 404
+DELETE {{api}}/registrations/{{bobRegistrationId}}
+Authorization: Bearer {{aliceToken}}
+
+### Alice liste les participants -> 403
+GET {{api}}/events/{{fullEventId}}/registrations
+Authorization: Bearer {{aliceToken}}
+
+### Admin liste les participants -> 200
+GET {{api}}/events/{{fullEventId}}/registrations
+Authorization: Bearer {{adminToken}}
+
+### Admin voit toutes les inscriptions
+GET {{api}}/registrations
+Authorization: Bearer {{adminToken}}
