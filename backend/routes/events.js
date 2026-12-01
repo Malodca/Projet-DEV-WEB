@@ -49,6 +49,7 @@ async function addRegistrationInfos(events, user) {
         data.remainingPlaces = Math.max(event.capacity - data.registeredCount, 0);
         data.myRegistrationId = mine ? mine.id : null;
 
+        if (!isAdmin(user)) delete data.createdById;
         return data;
     });
 }
