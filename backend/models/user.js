@@ -36,6 +36,13 @@ User.init(
             type: DataTypes.STRING,
             allowNull: false,
             unique: true,
+            // Stocké en minuscules : "Alice@x.fr" et "alice@x.fr" = même compte
+            set(value) {
+                this.setDataValue(
+                    "email",
+                    typeof value === "string" ? value.trim().toLowerCase() : value,
+                );
+            },
             validate: {
                 isEmail: { msg: "Email invalide" },
             },
@@ -44,7 +51,18 @@ User.init(
             type: DataTypes.STRING,
             allowNull: false,
             validate: {
-                len: { args: [8, 100], msg: "Le mot de passe doit faire au moins 8 caractères" },
+                isValidPassword(value) {
+                    if (typeof value !== "string") {
+                        throw new Error("Le mot de passe doit être une chaîne de caractères");
+                    }
+                    if (value.length < 8) {
+                        throw new Error("Le mot de passe doit faire au moins 8 caractères");
+                    }
+                    // bcrypt ignore tout ce qui dépasse 72 octets
+                    if (Buffer.byteLength(value, "utf8") > 72) {
+                        throw new Error("Le mot de passe doit faire au plus 72 caractères");
+                    }
+                },
             },
         },
         role: {

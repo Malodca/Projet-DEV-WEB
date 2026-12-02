@@ -9,7 +9,7 @@ async function getUserFromToken(req) {
     if (type !== "Bearer" || !token) return null;
 
     try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
         return await User.findByPk(payload.sub);
     } catch (error) {
         return null;

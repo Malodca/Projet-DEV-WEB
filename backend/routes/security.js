@@ -9,6 +9,7 @@ const router = new Router();
 
 function createToken(user) {
   return jwt.sign({ role: user.role }, process.env.JWT_SECRET, {
+    algorithm: "HS256",
     subject: user.id,
     expiresIn: "8h",
   });
@@ -26,7 +27,7 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ message: "Identifiants invalides" });
   }
   const user = await User.findOne({
-    where: { [Op.or]: [{ username: login }, { email: login }] },
+    where: { [Op.or]: [{ username: login }, { email: login.trim().toLowerCase() }] },
   });
   if (!user || !(await user.checkPassword(password))) {
     return res.status(401).json({ message: "Identifiants invalides" });
