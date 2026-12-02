@@ -24,4 +24,15 @@ app.use(notFound);
 app.use(errorHandler);
 
 const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`Server listening on port ${port}`));
+app.listen(port, (error) => {
+  // Express 5 passe l'erreur (ex. port déjà utilisé) au callback au lieu de la lancer
+  if (error) {
+    console.error(
+      error.code === "EADDRINUSE"
+        ? `Le port ${port} est déjà utilisé (un autre serveur tourne déjà ?)`
+        : error,
+    );
+    process.exit(1);
+  }
+  console.log(`Server listening on port ${port}`);
+});
