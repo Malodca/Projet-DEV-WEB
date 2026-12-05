@@ -24,6 +24,12 @@ router.get("/", checkAuth, checkAdmin, async (req, res) => {
     res.json(toPage(result, page, itemsPerPage));
 });
 
+router.post("/", checkAuth, checkAdmin, async (req, res) => {
+    const data = pick(req.body, ["username", "email", "password", "role"]);
+    const user = await User.create(data);
+    res.status(201).json(user);
+});
+
 router.get("/:id", checkAuth, async (req, res) => {
     if (!isAdmin(req.user) && req.params.id !== req.user.id) {
         return res.status(404).json({ message: "Utilisateur introuvable" });

@@ -23,6 +23,8 @@ router.get("/", checkAuth, checkAdmin, async (req, res) => {
 });
 
 router.post("/", checkAuth, async (req, res) => {
+    const isAdmin = req.user.role === "ADMIN";
+
     // Transaction + verrou sur la ligne de l'événement : deux inscriptions simultanées
     // ne peuvent plus lire le même nombre d'inscrits et dépasser la capacité.
     const [status, body] = await connection.transaction(async (transaction) => {
@@ -36,16 +38,33 @@ router.post("/", checkAuth, async (req, res) => {
         if (event.status === "CANCELLED") {
             return [409, { message: "Cet événement est annulé" }];
         }
-        if (new Date(event.startDate) <= new Date()) {
+        if (!isAdmin && new Date(event.startDate) <= new Date()) {
             return [409, { message: "Cet événement a déjà commencé" }];
         }
 
+        let userId = req.user.id;
+        if (isAdmin && req.body?.userId) {
+            const target = await User.findByPk(req.body.userId, { transaction });
+            if (!target) {
+                return [404, { message: "Utilisateur introuvable" }];
+            }
+            userId = target.id;
+        }
+        const isSelf = userId === req.user.id;
+
         const alreadyRegistered = await Registration.findOne({
-            where: { eventId: event.id, userId: req.user.id },
+            where: { eventId: event.id, userId },
             transaction,
         });
         if (alreadyRegistered) {
-            return [409, { message: "Vous êtes déjà inscrit à cet événement" }];
+            return [
+                409,
+                {
+                    message: isSelf
+                        ? "Vous êtes déjà inscrit à cet événement"
+                        : "Cet utilisateur est déjà inscrit à cet événement",
+                },
+            ];
         }
 
         const registered = await Registration.count({
@@ -57,7 +76,7 @@ router.post("/", checkAuth, async (req, res) => {
         }
 
         const registration = await Registration.create(
-            { eventId: event.id, userId: req.user.id },
+            { eventId: event.id, userId },
             { transaction },
         );
         return [201, registration];

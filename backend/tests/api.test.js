@@ -401,3 +401,72 @@ test("[14] CORS : un site inconnu ne peut pas appeler l'API depuis un navigateur
   const ok = await fetch(API + "/health", { headers: { Origin: "http://localhost:5173" } });
   assert.equal(ok.headers.get("access-control-allow-origin"), "http://localhost:5173");
 });
+
+test("admin : POST /users crée un compte sans renvoyer le mot de passe", async () => {
+  const username = `cree_${run}`;
+  const { status, data } = await api("/users", {
+    method: "POST",
+    token: admin.token,
+    body: { username, email: `${username}@test.fr`, password: "Password123" },
+  });
+  assert.equal(status, 201);
+  assert.equal(data.role, "USER");
+  assert.equal(data.password, undefined);
+  await login(username, "Password123");
+});
+
+test("admin : POST /users avec un email déjà pris -> 422", async () => {
+  const { status } = await api("/users", {
+    method: "POST",
+    token: admin.token,
+    body: { username: `doublon_${run}`, email: "alice@eventhub.fr", password: "Password123" },
+  });
+  assert.equal(status, 422);
+});
+
+test("user : POST /users -> 403", async () => {
+  const { status } = await api("/users", {
+    method: "POST",
+    token: alice.token,
+    body: { username: `pirate_${run}`, email: `pirate_${run}@test.fr`, password: "Password123" },
+  });
+  assert.equal(status, 403);
+});
+
+test("admin : inscrit un autre utilisateur, puis doublon -> 409", async () => {
+  const event = await createEvent(10);
+  const first = await api(`/events/${event.id}/registrations`, {
+    method: "POST",
+    token: admin.token,
+    body: { userId: bob.user.id },
+  });
+  assert.equal(first.status, 201);
+  assert.equal(first.data.userId, bob.user.id);
+  const second = await api(`/events/${event.id}/registrations`, {
+    method: "POST",
+    token: admin.token,
+    body: { userId: bob.user.id },
+  });
+  assert.equal(second.status, 409);
+  assert.equal(second.data.message, "Cet utilisateur est déjà inscrit à cet événement");
+});
+
+test("admin : userId inexistant -> 404", async () => {
+  const event = await createEvent(10);
+  const { status } = await api(`/events/${event.id}/registrations`, {
+    method: "POST",
+    token: admin.token,
+    body: { userId: "00000000-0000-0000-0000-000000000000" },
+  });
+  assert.equal(status, 404);
+});
+
+test("admin : s'inscrit lui-même sans corps de requête -> 201", async () => {
+  const event = await createEvent(10);
+  const { status, data } = await api(`/events/${event.id}/registrations`, {
+    method: "POST",
+    token: admin.token,
+  });
+  assert.equal(status, 201);
+  assert.equal(data.userId, admin.user.id);
+});
