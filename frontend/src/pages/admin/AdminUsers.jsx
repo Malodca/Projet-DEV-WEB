@@ -8,11 +8,26 @@ const roleOptions = [
   { value: "ADMIN", label: "Administrateur" },
 ];
 
-const fields = [
+// MODIFIÉ : fields est maintenant une fonction (création vs modification)
+const fields = (item) => [
   { name: "username", label: "Nom d'utilisateur", required: true },
   { name: "email", label: "Email", type: "email", required: true },
-  { name: "role", label: "Rôle", type: "select", required: true, options: roleOptions },
-  { name: "password", label: "Nouveau mot de passe (optionnel)", type: "password", optional: true },
+  {
+    name: "role",
+    label: "Rôle",
+    type: "select",
+    required: true,
+    options: roleOptions,
+    defaultValue: "USER", // AJOUT
+  },
+  item.id
+    ? {
+        name: "password",
+        label: "Nouveau mot de passe (optionnel)",
+        type: "password",
+        optional: true,
+      }
+    : { name: "password", label: "Mot de passe", type: "password", required: true }, // AJOUT
 ];
 
 export default function AdminUsers() {
@@ -62,7 +77,6 @@ export default function AdminUsers() {
       toolbar={toolbar}
       defaultSort="username"
       searchPlaceholder="Rechercher par nom ou email..."
-      canCreate={false}
       canDelete={(item) => item.id !== user.id}
     />
   );
