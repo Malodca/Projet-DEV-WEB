@@ -33,6 +33,9 @@ export default function AdminUsers() {
   const { user } = useAuth();
   const [role, setRole] = useState("");
 
+  const formFields = (item) =>
+    item.id === user.id ? fields(item).filter((field) => field.name !== "role") : fields(item);
+
   const columns = [
     { key: "username", label: "Nom d'utilisateur", sortable: true },
     { key: "email", label: "Email", sortable: true },
@@ -70,7 +73,7 @@ export default function AdminUsers() {
       title="Utilisateurs"
       endpoint="/users"
       columns={columns}
-      fields={fields}
+      fields={formFields}
       itemLabel={(item) => item.username}
       params={{ role }}
       toolbar={toolbar}

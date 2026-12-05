@@ -470,3 +470,14 @@ test("admin : s'inscrit lui-même sans corps de requête -> 201", async () => {
   assert.equal(status, 201);
   assert.equal(data.userId, admin.user.id);
 });
+
+test("admin : ne peut pas modifier son propre rôle", async () => {
+  const { status } = await api(`/users/${admin.user.id}`, {
+    method: "PATCH",
+    token: admin.token,
+    body: { role: "USER" },
+  });
+  assert.equal(status, 422);
+  const me = await api("/auth/me", { token: admin.token });
+  assert.equal(me.data.role, "ADMIN");
+});
