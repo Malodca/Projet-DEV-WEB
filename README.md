@@ -44,8 +44,16 @@ npm run seed
 npm run dev
 ```
 
-Avant `npm run migrate`, ouvrir `backend/.env` et remplacer `MOT_DE_PASSE_POSTGRES` par le mot de
-passe de l'utilisateur `postgres` choisi à l'installation de PostgreSQL.
+Avant `npm run migrate`, ouvrir `backend/.env` et :
+
+- remplacer `MOT_DE_PASSE_POSTGRES` par le mot de passe de l'utilisateur `postgres` choisi à
+  l'installation de PostgreSQL ;
+- remplacer la valeur de `JWT_SECRET` par une chaîne aléatoire d'au moins 32 caractères. Le serveur
+  refuse de démarrer sinon. Pour en générer une :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
 
 L'API répond sur http://localhost:3000/api (test : http://localhost:3000/api/health).
 
@@ -66,9 +74,8 @@ Le site est sur http://localhost:5173.
 | Variable | Exemple |
 |---|---|
 | `DATABASE_URL` | `postgres://postgres:motdepasse@localhost:5432/eventhub` |
-| `JWT_SECRET` | obligatoire, 32 caractères min. : `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `JWT_SECRET` | obligatoire, 32 caractères minimum, aléatoire |
 | `PORT` | `3000` |
-| `FRONTEND_URL` | optionnelle, URL(s) autorisées par CORS (défaut `http://localhost:5173,http://localhost:4173`) |
 
 Côté front, `VITE_API_URL` est optionnelle (par défaut `http://localhost:3000/api`).
 
@@ -80,9 +87,20 @@ Côté front, `VITE_API_URL` est optionnelle (par défaut `http://localhost:3000
 | User | `alice` | `Alice1234!` |
 | User | `bob` | `Bob12345!` |
 
-Réinitialiser les données de démo : `npm run reset` dans `backend/`.
+Réinitialiser les données de démo : `npm run reset` dans `backend/` (en local uniquement, le seed est
+bloqué en production).
 
-⚠️ Ces mots de passe sont publics : le seed refuse de tourner si `NODE_ENV=production`.
+## Tests de l'API
+
+Avec la base de démo et le serveur lancé (`npm run dev`), dans un deuxième terminal :
+
+```bash
+cd backend
+npm test
+```
+
+Les tests vérifient la sécurité (tokens, droits, accès aux données des autres) et les règles métier
+(capacité, doublons, brouillons, inscriptions par l'admin).
 
 ## Fonctionnalités
 
@@ -99,7 +117,10 @@ Administrateur :
 - CRUD des événements (brouillon / publié / annulé), des catégories et des lieux
 - liste des participants d'un événement et désinscription d'un participant
 - liste de toutes les inscriptions
-- gestion des utilisateurs (changement de rôle, suppression)
+- gestion des utilisateurs : création d'un compte, changement de rôle, suppression (un admin ne
+  peut ni modifier son propre rôle ni supprimer son propre compte)
+- inscription d'un utilisateur à un événement à sa place (y compris un événement déjà commencé, dans
+  la limite des places)
 
 ## Sécurité
 
@@ -113,7 +134,15 @@ Administrateur :
 - Les champs reçus sont filtrés avec `pick()` : impossible d'envoyer `role`, `userId` ou
   `createdById`.
 - Les brouillons ne sont visibles que par les administrateurs.
-- Les scénarios de test sont dans `backend/requests/*.http` (extension VS Code « REST Client »).
+- Connexion ratée : toujours le même message « Identifiant ou mot de passe incorrect », que le
+  compte existe ou non. Après 10 échecs, les tentatives sont bloquées (429).
+- Le secret JWT est obligatoire (32 caractères minimum) : le serveur ne démarre pas sans.
+- CORS restreint : seul le front autorisé peut appeler l'API depuis un navigateur.
+- Inscriptions faites dans une transaction avec verrou : deux inscriptions simultanées ne peuvent
+  pas dépasser la capacité. La capacité d'un événement ne peut pas dépasser celle du lieu.
+- Pseudos filtrés (lettres, chiffres, `_ . -`) pour éviter l'injection de HTML.
+- Les scénarios de test manuels sont dans `backend/requests/*.http` (extension VS Code « REST
+  Client »), les tests automatiques dans `backend/tests/api.test.js`.
 
 ## Composants génériques (front)
 
