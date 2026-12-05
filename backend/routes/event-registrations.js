@@ -23,7 +23,7 @@ router.get("/", checkAuth, checkAdmin, async (req, res) => {
 });
 
 router.post("/", checkAuth, async (req, res) => {
-    const isAdmin = req.user.role === "ADMIN"; // AJOUT
+    const isAdmin = req.user.role === "ADMIN";
 
     // Transaction + verrou sur la ligne de l'événement : deux inscriptions simultanées
     // ne peuvent plus lire le même nombre d'inscrits et dépasser la capacité.
@@ -38,29 +38,25 @@ router.post("/", checkAuth, async (req, res) => {
         if (event.status === "CANCELLED") {
             return [409, { message: "Cet événement est annulé" }];
         }
-        // MODIFIÉ : un admin peut inscrire quelqu'un après le début de l'événement
         if (!isAdmin && new Date(event.startDate) <= new Date()) {
             return [409, { message: "Cet événement a déjà commencé" }];
         }
 
-        // AJOUT : un admin peut inscrire un autre utilisateur via userId dans le body
         let userId = req.user.id;
-        if (isAdmin && req.body.userId) {
+        if (isAdmin && req.body?.userId) {
             const target = await User.findByPk(req.body.userId, { transaction });
             if (!target) {
                 return [404, { message: "Utilisateur introuvable" }];
             }
             userId = target.id;
         }
-        const isSelf = userId === req.user.id; // AJOUT
+        const isSelf = userId === req.user.id;
 
-        // MODIFIÉ : userId au lieu de req.user.id
         const alreadyRegistered = await Registration.findOne({
             where: { eventId: event.id, userId },
             transaction,
         });
         if (alreadyRegistered) {
-            // MODIFIÉ : message adapté quand l'admin inscrit quelqu'un d'autre
             return [
                 409,
                 {
@@ -79,7 +75,6 @@ router.post("/", checkAuth, async (req, res) => {
             return [409, { message: "Cet événement est complet" }];
         }
 
-        // MODIFIÉ : userId au lieu de req.user.id
         const registration = await Registration.create(
             { eventId: event.id, userId },
             { transaction },
