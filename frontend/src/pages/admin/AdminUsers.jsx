@@ -8,7 +8,6 @@ const roleOptions = [
   { value: "ADMIN", label: "Administrateur" },
 ];
 
-// MODIFIÉ : fields est maintenant une fonction (création vs modification)
 const fields = (item) => [
   { name: "username", label: "Nom d'utilisateur", required: true },
   { name: "email", label: "Email", type: "email", required: true },
@@ -18,7 +17,7 @@ const fields = (item) => [
     type: "select",
     required: true,
     options: roleOptions,
-    defaultValue: "USER", // AJOUT
+    defaultValue: "USER",
   },
   item.id
     ? {
@@ -27,7 +26,7 @@ const fields = (item) => [
         type: "password",
         optional: true,
       }
-    : { name: "password", label: "Mot de passe", type: "password", required: true }, // AJOUT
+    : { name: "password", label: "Mot de passe", type: "password", required: true },
 ];
 
 export default function AdminUsers() {

@@ -24,7 +24,6 @@ router.get("/", checkAuth, checkAdmin, async (req, res) => {
     res.json(toPage(result, page, itemsPerPage));
 });
 
-// AJOUT : création d'un utilisateur par un admin
 router.post("/", checkAuth, checkAdmin, async (req, res) => {
     const data = pick(req.body, ["username", "email", "password", "role"]);
     const user = await User.create(data);
