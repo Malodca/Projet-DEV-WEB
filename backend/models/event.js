@@ -42,6 +42,7 @@ Event.init(
             validate: {
                 isInt: { msg: "La capacité doit être un nombre entier" },
                 min: { args: [1], msg: "La capacité doit être d'au moins 1" },
+                max: { args: [100000], msg: "La capacité ne peut pas dépasser 100 000" },
             },
         },
         status: {

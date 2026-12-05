@@ -2,6 +2,12 @@ import { connection, User, Category, Venue, Event, Registration } from "./models
 
 const reset = process.argv.includes("--reset");
 
+// Les comptes de démo ont des mots de passe publics (README) : jamais en production
+if (process.env.NODE_ENV === "production") {
+  console.error("Seed interdit en production (mots de passe de démo connus de tous)");
+  process.exit(1);
+}
+
 function inDays(days, hour) {
   const date = new Date();
   date.setDate(date.getDate() + days);

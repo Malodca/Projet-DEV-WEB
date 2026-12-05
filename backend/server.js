@@ -15,8 +15,27 @@ if (!secret || secret.length < 32 || secret.startsWith("remplace-moi")) {
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// Ne pas annoncer "X-Powered-By: Express" (aide un attaquant à cibler les failles connues)
+app.disable("x-powered-by");
+
+// En-têtes de sécurité de base
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+  });
+  next();
+});
+
+// Seul le frontend a le droit d'appeler l'API depuis un navigateur.
+// FRONTEND_URL dans le .env (plusieurs URL possibles, séparées par des virgules).
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173,http://localhost:4173")
+  .split(",")
+  .map((url) => url.trim());
+app.use(cors({ origin: allowedOrigins }));
+
+app.use(express.json({ limit: "100kb" }));
 
 app.use("/api", apiRouter);
 

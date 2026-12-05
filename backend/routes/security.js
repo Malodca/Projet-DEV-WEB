@@ -3,6 +3,7 @@ import { Op } from "sequelize";
 import jwt from "jsonwebtoken";
 import { User } from "../models/index.js";
 import { checkAuth } from "../middlewares/check-auth.js";
+import { loginLimiter, registerLimiter } from "../middlewares/rate-limit.js";
 import pick from "../utils/pick.js";
 
 const router = new Router();
@@ -15,13 +16,13 @@ function createToken(user) {
   });
 }
 
-router.post("/register", async (req, res) => {
+router.post("/register", registerLimiter, async (req, res) => {
   const data = pick(req.body, ["username", "email", "password"]);
   const user = await User.create({ ...data, role: "USER" });
   res.status(201).json({ token: createToken(user), user });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimiter, async (req, res) => {
   const { login, password } = req.body || {};
   if (typeof login !== "string" || typeof password !== "string") {
     return res.status(401).json({ message: "Identifiants invalides" });

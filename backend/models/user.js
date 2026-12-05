@@ -30,6 +30,11 @@ User.init(
                     args: [3, 32],
                     msg: "Le nom d'utilisateur doit faire entre 3 et 32 caractères",
                 },
+                // Pas de <, >, guillemets, espaces... : bloque les pseudos du type <script>
+                is: {
+                    args: /^[a-zA-Z0-9_.-]+$/,
+                    msg: "Le nom d'utilisateur ne peut contenir que lettres, chiffres, _ . et -",
+                },
             },
         },
         email: {

@@ -86,12 +86,32 @@ router.get("/:id", checkAuthOptional, async (req, res) => {
     res.json(data);
 });
 
+// Un événement ne peut pas accueillir plus de monde que la salle
+async function checkVenueCapacity(capacity, venueId) {
+    if (!venueId || capacity === undefined || capacity === null) return null;
+    const venue = await Venue.findByPk(venueId);
+    if (!venue) {
+        return { message: "Données invalides", errors: { venueId: ["Lieu introuvable"] } };
+    }
+    if (Number(capacity) > venue.capacity) {
+        return {
+            message: "Données invalides",
+            errors: { capacity: [`Le lieu ne peut accueillir que ${venue.capacity} personnes`] },
+        };
+    }
+    return null;
+}
+
 router.post("/", checkAuth, checkAdmin, async (req, res) => {
-    const event = await Event.create({ ...pick(req.body, fields), createdById: req.user.id });
+    const data = pick(req.body, fields);
+    const venueError = await checkVenueCapacity(data.capacity, data.venueId);
+    if (venueError) return res.status(422).json(venueError);
+
+    const event = await Event.create({ ...data, createdById: req.user.id });
     await event.reload({ include });
 
-    const [data] = await addRegistrationInfos([event], req.user);
-    res.status(201).json(data);
+    const [result] = await addRegistrationInfos([event], req.user);
+    res.status(201).json(result);
 });
 
 router.patch("/:id", checkAuth, checkAdmin, async (req, res) => {
@@ -99,6 +119,12 @@ router.patch("/:id", checkAuth, checkAdmin, async (req, res) => {
     if (!event) return res.status(404).json({ message: "Événement introuvable" });
 
     const data = pick(req.body, fields);
+    const venueError = await checkVenueCapacity(
+        data.capacity ?? event.capacity,
+        data.venueId !== undefined ? data.venueId : event.venueId,
+    );
+    if (venueError) return res.status(422).json(venueError);
+
     if (data.capacity !== undefined) {
         const registered = await Registration.count({ where: { eventId: event.id } });
         if (Number(data.capacity) < registered) {

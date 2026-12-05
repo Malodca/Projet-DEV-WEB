@@ -251,3 +251,153 @@ test("un user ne peut pas annuler l'inscription d'un autre", async () => {
   });
   assert.equal(status, 404);
 });
+
+// ================================================================ Checklist sécurité (14 points)
+
+async function getVenue() {
+  const { data } = await api("/venues?sort=capacity");
+  return data.items[0]; // le plus petit lieu
+}
+
+// 1. /admin : routes d'administration sans être admin
+test("[1] routes admin : 401 sans token, 403 pour un user", async () => {
+  const adminRoutes = [
+    ["GET", "/users"],
+    ["POST", "/events"],
+    ["POST", "/categories"],
+    ["POST", "/venues"],
+    ["DELETE", `/users/${bob.user.id}`],
+    ["GET", `/events/00000000-0000-0000-0000-000000000000/registrations`],
+  ];
+  for (const [method, path] of adminRoutes) {
+    const anon = await api(path, { method, body: method === "GET" ? undefined : {} });
+    const user = await api(path, { method, token: alice.token, body: method === "GET" ? undefined : {} });
+    assert.equal(anon.status, 401, `${method} ${path} sans token`);
+    assert.equal(user.status, 403, `${method} ${path} en user`);
+  }
+});
+
+// 2. Changer l'ID : voir les inscriptions d'un autre via le filtre userId
+test("[2] un user ne voit que ses inscriptions, même avec ?userId=autre", async () => {
+  const { status, data } = await api(`/registrations?userId=${bob.user.id}`, { token: alice.token });
+  assert.equal(status, 200);
+  assert.ok(data.items.every((r) => r.userId === alice.user.id));
+});
+
+// 4. Le prix : champs envoyés par le client (ici userId) ignorés
+test("[4] s'inscrire en envoyant le userId d'un autre -> inscrit soi-même", async () => {
+  const event = await createEvent(10);
+  const { status, data } = await api(`/events/${event.id}/registrations`, {
+    method: "POST",
+    token: alice.token,
+    body: { userId: bob.user.id },
+  });
+  assert.equal(status, 201);
+  assert.equal(data.userId, alice.user.id);
+});
+
+// 5. Quantité -1 : valeurs négatives / absurdes
+test("[5] capacité -1, 0, 1.5, texte ou énorme -> 422", async () => {
+  for (const capacity of [-1, 0, 1.5, "abc", 1e9]) {
+    const start = new Date(Date.now() + 864e5);
+    const { status } = await api("/events", {
+      method: "POST",
+      token: admin.token,
+      body: { title: "Capacité", startDate: start, endDate: new Date(+start + 3600e3), capacity },
+    });
+    assert.equal(status, 422, `capacity=${capacity}`);
+  }
+});
+
+test("[5] capacité supérieure à celle du lieu -> 422", async () => {
+  const venue = await getVenue();
+  const start = new Date(Date.now() + 864e5);
+  const { status, data } = await api("/events", {
+    method: "POST",
+    token: admin.token,
+    body: {
+      title: "Trop de monde",
+      startDate: start,
+      endDate: new Date(+start + 3600e3),
+      capacity: venue.capacity + 1,
+      venueId: venue.id,
+    },
+  });
+  assert.equal(status, 422);
+  assert.ok(data.errors.capacity);
+});
+
+test("[5] pagination négative ou géante -> bornée", async () => {
+  const neg = await api("/events?page=-1&itemsPerPage=-1");
+  const big = await api("/events?itemsPerPage=1000000");
+  assert.equal(neg.status, 200);
+  assert.equal(neg.data.page, 1);
+  assert.ok(big.data.itemsPerPage <= 100);
+});
+
+// 6. Faux paiement : contourner les règles métier via l'API
+test("[6] inscription à un événement annulé -> 409", async () => {
+  const event = await createEvent(10, "CANCELLED");
+  const { status } = await api(`/events/${event.id}/registrations`, { method: "POST", token: alice.token });
+  assert.equal(status, 409);
+});
+
+// 7 + 9. Code promo x100 / code de connexion : requêtes répétées (brute-force)
+test("[7][9] brute-force du login bloqué (429) après 10 échecs", async () => {
+  const login = `brute_${run}`;
+  let last;
+  for (let i = 0; i < 11; i++) {
+    last = await api("/auth/login", { method: "POST", body: { login, password: `essai${i}xx` } });
+  }
+  assert.equal(last.status, 429);
+});
+
+// 8. Admin : se donner le rôle admin (déjà testé plus haut : register + PATCH)
+
+// 11. Script dans le pseudo
+test("[11] pseudo contenant du HTML/JS -> 422", async () => {
+  const { status } = await api("/auth/register", {
+    method: "POST",
+    body: { username: "<script>alert(1)</script>", email: `xss_${run}@test.fr`, password: "Password123" },
+  });
+  assert.equal(status, 422);
+});
+
+test("[11] couleur de catégorie injectée dans un style -> 422", async () => {
+  const { status } = await api("/categories", {
+    method: "POST",
+    token: admin.token,
+    body: { name: `XSS ${run}`, color: "red;background:url(javascript:alert(1))" },
+  });
+  assert.equal(status, 422);
+});
+
+// 13. Mots de passe / infos techniques qui fuient
+test("[13] aucun mot de passe (même haché) dans la liste des users", async () => {
+  const { data } = await api("/users?itemsPerPage=100", { token: admin.token });
+  assert.ok(data.items.length > 0);
+  assert.ok(data.items.every((u) => u.password === undefined));
+});
+
+test("[13] le serveur n'annonce pas sa techno (X-Powered-By)", async () => {
+  const res = await fetch(API + "/health");
+  assert.equal(res.headers.get("x-powered-by"), null);
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+});
+
+// 14. Ta base de données : injection SQL
+test("[14] injection SQL dans la recherche -> pas d'erreur, pas de fuite", async () => {
+  for (const q of ["' OR 1=1 --", "'; DROP TABLE \"Users\"; --", "%' OR '1'='1"]) {
+    const { status } = await api(`/events?q=${encodeURIComponent(q)}`);
+    assert.equal(status, 200, q);
+  }
+  const users = await api("/users", { token: admin.token });
+  assert.equal(users.status, 200); // la table existe toujours
+});
+
+test("[14] CORS : un site inconnu ne peut pas appeler l'API depuis un navigateur", async () => {
+  const res = await fetch(API + "/health", { headers: { Origin: "https://site-malveillant.com" } });
+  assert.equal(res.headers.get("access-control-allow-origin"), null);
+  const ok = await fetch(API + "/health", { headers: { Origin: "http://localhost:5173" } });
+  assert.equal(ok.headers.get("access-control-allow-origin"), "http://localhost:5173");
+});

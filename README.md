@@ -66,8 +66,9 @@ Le site est sur http://localhost:5173.
 | Variable | Exemple |
 |---|---|
 | `DATABASE_URL` | `postgres://postgres:motdepasse@localhost:5432/eventhub` |
-| `JWT_SECRET` | une chaîne longue et aléatoire |
+| `JWT_SECRET` | obligatoire, 32 caractères min. : `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `PORT` | `3000` |
+| `FRONTEND_URL` | optionnelle, URL(s) autorisées par CORS (défaut `http://localhost:5173,http://localhost:4173`) |
 
 Côté front, `VITE_API_URL` est optionnelle (par défaut `http://localhost:3000/api`).
 
@@ -80,6 +81,8 @@ Côté front, `VITE_API_URL` est optionnelle (par défaut `http://localhost:3000
 | User | `bob` | `Bob12345!` |
 
 Réinitialiser les données de démo : `npm run reset` dans `backend/`.
+
+⚠️ Ces mots de passe sont publics : le seed refuse de tourner si `NODE_ENV=production`.
 
 ## Fonctionnalités
 
