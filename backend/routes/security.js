@@ -25,13 +25,13 @@ router.post("/register", registerLimiter, async (req, res) => {
 router.post("/login", loginLimiter, async (req, res) => {
   const { login, password } = req.body || {};
   if (typeof login !== "string" || typeof password !== "string") {
-    return res.status(401).json({ message: "Identifiants invalides" });
+    return res.status(401).json({ message: "Identifiant ou mot de passe incorrect" });
   }
   const user = await User.findOne({
     where: { [Op.or]: [{ username: login }, { email: login.trim().toLowerCase() }] },
   });
   if (!user || !(await user.checkPassword(password))) {
-    return res.status(401).json({ message: "Identifiants invalides" });
+    return res.status(401).json({ message: "Identifiant ou mot de passe incorrect" });
   }
   res.json({ token: createToken(user), user });
 });

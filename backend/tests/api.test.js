@@ -75,6 +75,7 @@ test("mauvais mot de passe -> 401 avec un message générique", async () => {
   assert.equal(a.status, 401);
   assert.equal(b.status, 401);
   assert.equal(a.data.message, b.data.message);
+  assert.equal(a.data.message, "Identifiant ou mot de passe incorrect");
 });
 
 test("login avec des types inattendus (injection d'objet) -> 401", async () => {
